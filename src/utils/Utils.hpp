@@ -10,7 +10,7 @@ public:
 
     static std::string GetGameVersion(int gameVersion);
 
-    // static bool IsOnGdps();
+    static bool IsOnGdps();
 
     static std::string FormatNumber(size_t number);
     static std::string FormatTime(std::chrono::seconds seconds);

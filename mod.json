@@ -1,6 +1,6 @@
 {
-  "geode": "6.0.0-beta.1",
-  "version": "v1.9.0-beta.1",
+  "geode": "6.1.0",
+  "version": "v1.9.0-beta.2",
 	"gd": {
 		"win": "2.2091",
 		"android": "2.2091",
@@ -242,6 +242,12 @@
       "type": "string",
       "filter": "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789:/.-_%?&=[]@",
       "default": ""
+    },
+    "disable-gdps-warning": {
+      "name": "Disable GDPS Warning",
+      "description": "Disable the warning you get when you're on a GDPS and have the sent indicator toggled on",
+      "type": "bool",
+      "default": false
     }
   }
 }

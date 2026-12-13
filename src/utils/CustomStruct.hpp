@@ -51,7 +51,7 @@ namespace CustomStruct {
         int maxSentCacheLimit;
         int maxSentCacheExpiration;
         std::string customSendsEndpoint;
-        // bool showGDPSWarning;
+        bool showGDPSWarning;
     };
 
     struct SentCacheEntry {

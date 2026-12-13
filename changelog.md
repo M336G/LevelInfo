@@ -1,5 +1,5 @@
 # Version 1.9.0
-- Ported the mod to 2.2091 (temporarily without GDPS check)
+- Ported the mod to 2.2091 (temporarily without the Server API GDPS check)
 - Added emoji indicator, allowing you to choose how indicators are labeled: text only, text with an emoji before it, or emojis only
 - Updated cue to the latest commit as of this date
 

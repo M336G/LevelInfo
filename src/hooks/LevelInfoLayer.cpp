@@ -218,7 +218,7 @@ class $modify(MyLevelInfoLayer, LevelInfoLayer) {
                 level->m_lowDetailMode ? "Yes" : "No"
             ) << std::endl;
         
-        if (SettingsManager::Toggles.sent /*&& (!Utils::IsOnGdps() || !SettingsManager::Other.customSendsEndpoint.empty())*/) {
+        if (SettingsManager::Toggles.sent && (!Utils::IsOnGdps() || !SettingsManager::Other.customSendsEndpoint.empty())) {
             if (level->m_stars == 0) {
                 if (auto cached = SettingsManager::Other.enableSentCache ? SentCacheManager::GetLevel(level->m_levelID) : std::nullopt) {
                     labelContent << Utils::FormatIndicator(

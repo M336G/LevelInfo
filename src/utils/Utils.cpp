@@ -9,7 +9,7 @@ std::string const& Utils::RequestUserAgent = "LevelInfo/" + Mod::get()->getVersi
 asp::Duration const Utils::RequestTimeout = asp::Duration::fromSecs(3);
 
 arc::Future<Result<bool, void>> Utils::CheckIfLevelSent(int levelID) {
-    if (/*!Utils::IsOnGdps() &&*/ SettingsManager::Other.customSendsEndpoint.empty()) {
+    if (!Utils::IsOnGdps() && SettingsManager::Other.customSendsEndpoint.empty()) {
         auto req = co_await utils::web::WebRequest()
             .userAgent(Utils::RequestUserAgent)
             .timeout(Utils::RequestTimeout)
@@ -52,9 +52,9 @@ arc::Future<Result<bool, void>> Utils::CheckIfLevelSent(int levelID) {
 };
 
 // https://github.com/hiimjasmine00/jasmine-tools/blob/6b6a3b00536a341791eb0de33e53b63c49baa8df/src/jasmine.cpp#L39-L66
-// bool Utils::IsOnGdps() {
-//     static const bool isOnGdps = []() -> bool {
-//         std::string url;
+bool Utils::IsOnGdps() {
+    static const bool isOnGdps = []() -> bool {
+        std::string url;
 
 //         if (Loader::get()->isModLoaded("km7dev.server_api")) {
 //             url = ServerAPIEvents::getCurrentServer().url;
@@ -65,25 +65,26 @@ arc::Future<Result<bool, void>> Utils::CheckIfLevelSent(int levelID) {
 //             }
 //         }
 
-//         if (url.empty()) {
-//             static_assert(GEODE_COMP_GD_VERSION == 22081, "Incompatible GD version for GDPS check");
-//             url = std::string(
-//                 reinterpret_cast<const char *>(base::get() +
-//                     GEODE_WINDOWS(0x558b70)
-//                     GEODE_ARM_MAC(0x77d709)
-//                     GEODE_INTEL_MAC(0x868df0)
-//                     GEODE_ANDROID64(0xeccf90)
-//                     GEODE_ANDROID32(0x96c0db)
-//                     GEODE_IOS(0x6b8cc2)
-//                 ), 34
-//             );
-//         }
+        // https://github.com/Cvolton/betterinfo-geode/blob/f498ce883bbe50c55521f99ee7dd103e827b2d31/src/utils/ServerUtils.cpp#L34-L54
+        if (url.empty()) {
+            static_assert(GEODE_COMP_GD_VERSION == 22091, "Incompatible GD version for GDPS check");
+            url = std::string(
+                reinterpret_cast<const char *>(base::get() +
+                    GEODE_WINDOWS(0x758A88)
+                    GEODE_ARM_MAC(0x946e1e)
+                    GEODE_INTEL_MAC(0xa5c98d)
+                    GEODE_ANDROID64(0x11483C0)
+                    GEODE_ANDROID32(0xB9D75A)
+                    GEODE_IOS(0x7f1da1)
+                ), 34
+            );
+        }
 
-//         return url.find("://www.boomlings.com/database") == std::string::npos;
-//     }();
+        return url.find("://www.boomlings.com/database") == std::string::npos;
+    }();
 
-//     return isOnGdps;
-// }
+    return isOnGdps;
+}
 
 std::string Utils::GetGameVersion(int gameVersion) {
     // https://wyliemaster.github.io/gddocs/#/resources/server/level
