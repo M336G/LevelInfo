@@ -1,6 +1,5 @@
 #include "SentCacheManager.hpp"
 #include "SettingsManager.hpp"
-#include <asp/fs/fs.hpp>
 
 using namespace geode::prelude;
 
@@ -65,6 +64,11 @@ void SentCacheManager::ClearCache(int newLimit) {
     } else {
         SentCacheManager::Cache.clear();
     }
+
+    // Save all levels in the sent cache
+    async::runtime().spawnBlocking<void>([] {
+        SentCacheManager::SaveCache();
+    });
 };
 
 void SentCacheManager::SaveLevel(int levelID, bool sent) {
@@ -112,8 +116,15 @@ std::optional<bool> SentCacheManager::GetLevel(int levelID) {
 void SentCacheManager::DeleteLevel(int levelID) {
     std::unique_lock lock(Mutex);
 
-    if (SentCacheManager::Cache.contains(levelID))
-        SentCacheManager::Cache.erase(levelID);
+    if (!SentCacheManager::Cache.contains(levelID))
+        return;
+    
+    SentCacheManager::Cache.erase(levelID);
+
+    // Save all levels in the object cache
+    async::runtime().spawnBlocking<void>([] {
+        SentCacheManager::SaveCache();
+    });
 };
 
 // Load the cache on startup

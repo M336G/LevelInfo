@@ -48,8 +48,10 @@ namespace CustomStruct {
 
     struct OtherSettings {
         bool enableSentCache;
+        bool enableObjectCache;
         int maxSentCacheLimit;
         int maxSentCacheExpiration;
+        int maxObjectCacheLimit;
         std::string customSendsEndpoint;
         bool showGDPSWarning;
     };
@@ -57,6 +59,15 @@ namespace CustomStruct {
     struct SentCacheEntry {
         bool sent;
         time_t timestamp;
+    };
+
+    struct ObjectCounts {
+        std::optional<size_t> total;
+        std::optional<size_t> ldm;
+    };
+    struct ObjectCacheEntry {
+        int version;
+        ObjectCounts objects;
     };
 }
 
@@ -72,6 +83,41 @@ struct matjson::Serialize<CustomStruct::SentCacheEntry> {
         return matjson::makeObject({
             { "sent", entry.sent },
             { "timestamp", entry.timestamp }
+        });
+    }
+};
+
+template <>
+struct matjson::Serialize<CustomStruct::ObjectCacheEntry> {
+    static geode::Result<CustomStruct::ObjectCacheEntry> fromJson(matjson::Value const& value) {
+        GEODE_UNWRAP_INTO(int version, value["version"].asInt());
+        auto objects = value["objects"];
+
+        std::optional<size_t> total;
+        if (!objects["total"].isNull()) {
+            GEODE_UNWRAP_INTO(size_t amount, objects["total"].asInt());
+            total = amount;
+        }
+
+        std::optional<size_t> ldm;
+        if (!objects["ldm"].isNull()) {
+            GEODE_UNWRAP_INTO(size_t amount, objects["ldm"].asInt());
+            ldm = amount;
+        }
+
+        return geode::Ok(CustomStruct::ObjectCacheEntry {
+            version,
+            CustomStruct::ObjectCounts { total, ldm }
+        });
+    }
+
+    static matjson::Value toJson(CustomStruct::ObjectCacheEntry const& entry) {
+        return matjson::makeObject({
+            { "version", entry.version },
+            { "objects", matjson::makeObject({
+                { "total", entry.objects.total ? matjson::Value(*entry.objects.total) : matjson::Value(nullptr) },
+                { "ldm", entry.objects.ldm ? matjson::Value(*entry.objects.ldm) : matjson::Value(nullptr) }
+            })}
         });
     }
 };

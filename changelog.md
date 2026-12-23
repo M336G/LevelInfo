@@ -1,6 +1,8 @@
 # Version 1.9.0
 - Ported the mod to 2.2091 (temporarily without the Server API GDPS check)
 - Added emoji indicator, allowing you to choose how indicators are labeled: text only, text with an emoji before it, or emojis only
+- Added the "Enable Object Cache" & "Object Cache Limit" settings
+- Fixed the sent cache deletions & clears not being persistent (they were only deleted per session)
 - Updated cue to the latest commit as of this date
 
 # Version 1.8.3

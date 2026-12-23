@@ -1,5 +1,8 @@
+#include <Geode/Geode.hpp>
+
 #include "SettingsManager.hpp"
 #include "SentCacheManager.hpp"
+#include "ObjectCacheManager.hpp"
 
 using namespace geode::prelude;
 
@@ -36,8 +39,10 @@ CustomStruct::ToggleSettings SettingsManager::Toggles = {
 
 CustomStruct::OtherSettings SettingsManager::Other = {
     Mod::get()->getSettingValue<bool>("enable-sent-cache"),
+    Mod::get()->getSettingValue<bool>("enable-object-cache"),
     Mod::get()->getSettingValue<int>("sent-cache-limit"),
     Mod::get()->getSettingValue<int>("sent-cache-expiration") * 60,
+    Mod::get()->getSettingValue<int>("object-cache-limit"),
     Mod::get()->getSettingValue<std::string>("custom-sends-endpoint"),
     !Mod::get()->getSettingValue<bool>("disable-gdps-warning")
 };
@@ -130,6 +135,12 @@ $execute {
 
         SettingsManager::Other.enableSentCache = enabled;
     });
+    listenForSettingChanges<bool>("enable-object-cache", [](bool enabled) {
+        if (!enabled)
+            ObjectCacheManager::ClearCache();
+
+        SettingsManager::Other.enableObjectCache = enabled;
+    });
     listenForSettingChanges<int>("sent-cache-limit", [](int limit) {
         SentCacheManager::ClearCache(limit);
 
@@ -137,6 +148,11 @@ $execute {
     });
     listenForSettingChanges<int>("sent-cache-expiration", [](int expiration) {
         SettingsManager::Other.maxSentCacheExpiration = expiration * 60;
+    });
+    listenForSettingChanges<int>("object-cache-limit", [](int limit) {
+        ObjectCacheManager::ClearCache(limit);
+
+        SettingsManager::Other.maxSentCacheLimit = limit;
     });
     listenForSettingChanges<std::string>("custom-sends-endpoint", [](std::string url) {
         SettingsManager::Other.customSendsEndpoint = url;

@@ -1,7 +1,9 @@
-#include "Utils.hpp"
+#include <Geode/Geode.hpp>
 //#include <km7dev.server_api/ServerAPIEvents.hpp>
-#include "../managers/SettingsManager.hpp"
 #include <asp/iter/Split.hpp>
+
+#include "Utils.hpp"
+#include "../managers/SettingsManager.hpp"
 
 using namespace geode::prelude;
 

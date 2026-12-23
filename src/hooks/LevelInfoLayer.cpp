@@ -1,13 +1,15 @@
-#include <Geode/modify/LevelInfoLayer.hpp>
+#include <Geode/Geode.hpp>
 #include <cue/LoadingCircle.hpp> // This may be overkill
 #include <asp/iter.hpp>
 
 #include "../managers/SettingsManager.hpp"
 #include "../managers/SentCacheManager.hpp"
+#include "../managers/ObjectCacheManager.hpp"
 #include "../utils/Utils.hpp"
 
 using namespace geode::prelude;
 
+#include <Geode/modify/LevelInfoLayer.hpp>
 class $modify(MyLevelInfoLayer, LevelInfoLayer) {
     struct Fields {
         cue::LoadingCircle *m_loadingCircle = cue::LoadingCircle::create();
@@ -86,6 +88,20 @@ class $modify(MyLevelInfoLayer, LevelInfoLayer) {
                 switch (level->m_objectCount) {
                     case 0:
                     case 65535:
+                        if (SettingsManager::Other.enableObjectCache) {
+                            if (auto cached = ObjectCacheManager::GetLevel(level->m_levelID)) {
+                                auto& [version, objects] = cached.value();
+                                if (version == level->m_levelVersion && objects.total) {
+                                    labelContent << Utils::FormatIndicator(
+                                        "Objects",
+                                        ":skullbomb:",
+                                        Utils::FormatNumber(*objects.total)
+                                    ) << std::endl;
+                                    break;
+                                }
+                            }
+                        }
+
                         labelContent << objectCountLoadingPlaceholder << std::endl;
                         objectCountIndicatorNeedsUpdate = true;
                         break;
@@ -105,19 +121,44 @@ class $modify(MyLevelInfoLayer, LevelInfoLayer) {
             // if it's not toggled on don't display it
             if (SettingsManager::Toggles.ldmObjectCount) {
                 if (level->m_lowDetailMode) {
-                    labelContent << ldmObjectCountLoadingPlaceholder << std::endl;
-                    ldmObjectCountIndicatorNeedsUpdate = true;
+                    bool ldmCacheHit = false;
+
+                    if (SettingsManager::Other.enableObjectCache) {
+                        if (auto cached = ObjectCacheManager::GetLevel(level->m_levelID)) {
+                            auto& [version, objects] = cached.value();
+                            if (version == level->m_levelVersion && objects.total && objects.ldm) {
+                                labelContent << Utils::FormatIndicator(
+                                    "Obj. (LDM)",
+                                    ":bomb:",
+                                    fmt::format(
+                                        "{} (-{}%)",
+                                        Utils::FormatNumber(*objects.total - *objects.ldm),
+                                        static_cast<int>(std::round(100.f * *objects.ldm / *objects.total))
+                                    )
+                                ) << std::endl;
+                                ldmCacheHit = true;
+                            }
+                        }
+                    }
+                    
+                    if (!ldmCacheHit) {
+                        labelContent << ldmObjectCountLoadingPlaceholder << std::endl;
+                        ldmObjectCountIndicatorNeedsUpdate = true;
+                    }
                 } else {
-                        labelContent << Utils::FormatIndicator(
-                            "Objects (LDM)",
-                            ":bomb:",
-                            "N/A"
-                        ) << std::endl;
+                    labelContent << Utils::FormatIndicator(
+                        "Objects (LDM)",
+                        ":bomb:",
+                        "N/A"
+                    ) << std::endl;
                 }
             }
 
             // This is where it'll count the amount of objects for each indicator (if needed)
             if (objectCountIndicatorNeedsUpdate || ldmObjectCountIndicatorNeedsUpdate) {
+                int levelID = level->m_levelID;
+                int levelVersion = level->m_levelVersion;
+                
                 async::spawn(
                     [self, levelString = level->m_levelString, objectCountIndicatorNeedsUpdate, ldmObjectCountIndicatorNeedsUpdate]() -> arc::Future<std::pair<size_t, size_t>> {
                         co_return co_await async::runtime().spawnBlocking<std::pair<size_t, size_t>>(
@@ -135,7 +176,7 @@ class $modify(MyLevelInfoLayer, LevelInfoLayer) {
                                     if (object.empty() || Utils::ObjectIsLevelSettings(object))
                                         continue;
 
-                                    const bool isObjectBluePortal = Utils::ObjectHasKeyValue(object, "1", "747");
+                                    bool const isObjectBluePortal = Utils::ObjectHasKeyValue(object, "1", "747");
 
                                     if (Utils::ObjectHasKeyValue(object, "103", "1"))
                                         ldm += isObjectBluePortal ? 2 : 1;
@@ -147,7 +188,7 @@ class $modify(MyLevelInfoLayer, LevelInfoLayer) {
                             }
                         );
                     },
-                    [self, objectCountLoadingPlaceholder, ldmObjectCountLoadingPlaceholder, objectCountIndicatorNeedsUpdate, ldmObjectCountIndicatorNeedsUpdate](std::pair<size_t, size_t> count) {
+                    [self, levelID, levelVersion, objectCountLoadingPlaceholder, ldmObjectCountLoadingPlaceholder, objectCountIndicatorNeedsUpdate, ldmObjectCountIndicatorNeedsUpdate](std::pair<size_t, size_t> count) {
                         if (!self->m_fields->m_label)
                             return;
                         
@@ -185,6 +226,14 @@ class $modify(MyLevelInfoLayer, LevelInfoLayer) {
 
                         self->m_fields->m_label->setText(labelContent.c_str());
                         self->updateLayout();
+
+                        if (SettingsManager::Other.enableObjectCache) {
+                            ObjectCacheManager::SaveLevel(
+                                levelID,
+                                levelVersion,
+                                CustomStruct::ObjectCounts { count.first, count.second }
+                            );
+                        }
                     }
                 );
             }

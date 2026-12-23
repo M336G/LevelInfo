@@ -1,6 +1,6 @@
 {
   "geode": "6.1.0",
-  "version": "v1.9.0-beta.2",
+  "version": "v1.9.0-beta.3",
 	"gd": {
 		"win": "2.2091",
 		"android": "2.2091",
@@ -212,6 +212,13 @@
       "default": true,
       "enable-if": "show-sent"
     },
+    "enable-object-cache": {
+      "name": "Enable Object Cache",
+      "description": "Cache the number of objects in levels to avoid repeated expensive calculations per level",
+      "type": "bool",
+      "default": true,
+      "enable-if": "show-object-count || show-ldm-object-count"
+    },
     "sent-cache-limit": {
       "name": "Sent Cache Limit",
       "description": "Maximum number of levels stored in the sent cache at once (per session)",
@@ -235,6 +242,18 @@
         "slider": true
       },
       "enable-if": "show-sent && enable-sent-cache"
+    },
+    "object-cache-limit": {
+      "name": "Object Cache Limit",
+      "description": "Maximum number of levels stored in the object cache at once (per session)",
+      "type": "int",
+      "default": 1000,
+      "min": 1,
+      "max": 10000,
+      "control": {
+        "slider": true
+      },
+      "enable-if": "(show-object-count || show-ldm-object-count) && enable-object-cache"
     },
     "custom-sends-endpoint": {
       "name": "Custom Sends Endpoint",

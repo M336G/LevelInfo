@@ -1,9 +1,11 @@
-#include <Geode/modify/MenuLayer.hpp>
+#include <Geode/Geode.hpp>
+
 #include "../managers/SettingsManager.hpp"
 #include "../utils/Utils.hpp"
 
 using namespace geode::prelude;
 
+#include <Geode/modify/MenuLayer.hpp>
 class $modify(MenuLayer) {
     bool init() {
         if (!MenuLayer::init())
