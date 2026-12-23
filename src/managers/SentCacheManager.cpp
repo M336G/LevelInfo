@@ -1,3 +1,5 @@
+#include <Geode/Geode.hpp>
+
 #include "SentCacheManager.hpp"
 #include "SettingsManager.hpp"
 

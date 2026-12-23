@@ -1,4 +1,7 @@
 #pragma once
+#include <Geode/Geode.hpp>
+#include <ctime>
+#include <string>
 
 namespace CustomStruct {
     struct DisplaySettings {

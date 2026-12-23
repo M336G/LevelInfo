@@ -1,3 +1,5 @@
+#include <Geode/Geode.hpp>
+
 #include "ObjectCacheManager.hpp"
 #include "SettingsManager.hpp"
 
