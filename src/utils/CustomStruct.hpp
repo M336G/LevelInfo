@@ -62,8 +62,8 @@ namespace CustomStruct {
     };
 
     struct ObjectCounts {
-        std::optional<size_t> total;
-        std::optional<size_t> ldm;
+        size_t total;
+        size_t ldm;
     };
     struct ObjectCacheEntry {
         int version;
@@ -91,19 +91,8 @@ template <>
 struct matjson::Serialize<CustomStruct::ObjectCacheEntry> {
     static geode::Result<CustomStruct::ObjectCacheEntry> fromJson(matjson::Value const& value) {
         GEODE_UNWRAP_INTO(int version, value["version"].asInt());
-        auto objects = value["objects"];
-
-        std::optional<size_t> total;
-        if (!objects["total"].isNull()) {
-            GEODE_UNWRAP_INTO(size_t amount, objects["total"].asInt());
-            total = amount;
-        }
-
-        std::optional<size_t> ldm;
-        if (!objects["ldm"].isNull()) {
-            GEODE_UNWRAP_INTO(size_t amount, objects["ldm"].asInt());
-            ldm = amount;
-        }
+        GEODE_UNWRAP_INTO(size_t total, value["objects"]["total"].asInt());
+        GEODE_UNWRAP_INTO(size_t ldm, value["objects"]["ldm"].asInt());
 
         return geode::Ok(CustomStruct::ObjectCacheEntry {
             version,
@@ -115,8 +104,8 @@ struct matjson::Serialize<CustomStruct::ObjectCacheEntry> {
         return matjson::makeObject({
             { "version", entry.version },
             { "objects", matjson::makeObject({
-                { "total", entry.objects.total ? matjson::Value(*entry.objects.total) : matjson::Value(nullptr) },
-                { "ldm", entry.objects.ldm ? matjson::Value(*entry.objects.ldm) : matjson::Value(nullptr) }
+                { "total", entry.objects.total },
+                { "ldm", entry.objects.ldm }
             })}
         });
     }

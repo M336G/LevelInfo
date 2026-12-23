@@ -109,11 +109,11 @@ class $modify(MyLevelInfoLayer, LevelInfoLayer) {
                         if (SettingsManager::Other.enableObjectCache) {
                             if (auto cached = ObjectCacheManager::GetLevel(level->m_levelID)) {
                                 auto& [version, objects] = cached.value();
-                                if (version == level->m_levelVersion && objects.total) {
+                                if (version == level->m_levelVersion) {
                                     labelContent << Utils::FormatIndicator(
                                         "Objects",
                                         ":skullbomb:",
-                                        Utils::FormatNumber(*objects.total)
+                                        Utils::FormatNumber(objects.total)
                                     ) << std::endl;
                                     break;
                                 }
@@ -144,14 +144,14 @@ class $modify(MyLevelInfoLayer, LevelInfoLayer) {
                     if (SettingsManager::Other.enableObjectCache) {
                         if (auto cached = ObjectCacheManager::GetLevel(level->m_levelID)) {
                             auto& [version, objects] = cached.value();
-                            if (version == level->m_levelVersion && objects.total && objects.ldm) {
+                            if (version == level->m_levelVersion) {
                                 labelContent << Utils::FormatIndicator(
                                     "Obj. (LDM)",
                                     ":bomb:",
                                     fmt::format(
                                         "{} (-{}%)",
-                                        Utils::FormatNumber(*objects.total - *objects.ldm),
-                                        static_cast<int>(std::round(100.f * *objects.ldm / *objects.total))
+                                        Utils::FormatNumber(objects.total - objects.ldm),
+                                        static_cast<int>(std::round(100.f * objects.ldm / objects.total))
                                     )
                                 ) << std::endl;
                                 ldmCacheHit = true;
