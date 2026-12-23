@@ -16,10 +16,16 @@ void ObjectCacheManager::SaveCache() {
     for (auto& entry : ObjectCacheManager::Cache)
         cache[utils::numToString(entry.first)] = entry.second;
 
-    if (cache.size() == 0)
+    if (cache.size() == 0) {
+        if (ObjectCacheManager::CachePath.exists()) {
+            auto result = asp::fs::remove(ObjectCacheManager::CachePath);
+            if (result.isErr())
+                log::error("Failed deleting empty cache file at {}: {}", ObjectCacheManager::CachePath, result.unwrapErr());
+        }
         return;
+    }
 
-    auto result = utils::file::writeToJson(CachePath, cache);
+    auto result = utils::file::writeStringSafe(CachePath, matjson::Value(cache).dump());
     if (!result.isOk()) {
         log::error("Could not save levels' object counts cache: {}", result.unwrapErr());
         return;
@@ -38,13 +44,30 @@ void ObjectCacheManager::LoadCache() {
         return;
     }
 
-    for (auto& [key, value] : result.unwrap())
-        ObjectCacheManager::Cache[utils::numFromString<int>(key).unwrap()] = value.as<CustomStruct::ObjectCacheEntry>().unwrap();
+    for (auto& [key, value] : result.unwrap()) {
+        auto levelID = utils::numFromString<int>(key);
+        if (!levelID.isOk()) {
+            log::warn("Skipping malformed object cache entry key: {}", key);
+            continue;
+        }
+
+        auto entry = value.as<CustomStruct::ObjectCacheEntry>();
+        if (!entry.isOk()) {
+            log::warn("Skipping malformed object cache entry for level {}: {}", key, entry.unwrapErr());
+            continue;
+        }
+
+        ObjectCacheManager::Cache[levelID.unwrap()] = entry.unwrap();
+    }
 
     log::info("Loaded {} locally saved level(s) in the level's object counts cache", ObjectCacheManager::Cache.size());
 };
 
 void ObjectCacheManager::DeleteCache() {
+    std::unique_lock lock(Mutex);
+
+    ObjectCacheManager::Cache.clear();
+
     if (ObjectCacheManager::CachePath.exists()) {
         auto result = asp::fs::remove(ObjectCacheManager::CachePath);
     
@@ -56,11 +79,10 @@ void ObjectCacheManager::DeleteCache() {
 void ObjectCacheManager::ClearCache(int newLimit) {
     std::unique_lock lock(Mutex);
 
-    if (newLimit > 0 && ObjectCacheManager::Cache.size() > newLimit) {
-        ObjectCacheManager::Cache.erase(
-            ObjectCacheManager::Cache.begin(),
-            std::next(ObjectCacheManager::Cache.begin(), ObjectCacheManager::Cache.size() - newLimit)
-        );
+    if (newLimit > 0 && ObjectCacheManager::Cache.size() > static_cast<size_t>(newLimit)) {
+        while (ObjectCacheManager::Cache.size() > static_cast<size_t>(newLimit)) {
+            ObjectCacheManager::Cache.erase(ObjectCacheManager::Cache.begin());
+        }
     } else {
         ObjectCacheManager::Cache.clear();
     }
@@ -75,7 +97,7 @@ void ObjectCacheManager::SaveLevel(int levelID, int version, CustomStruct::Objec
     {
         std::unique_lock lock(Mutex);
 
-        if (ObjectCacheManager::Cache.size() >= SettingsManager::Other.maxObjectCacheLimit)
+        if (!ObjectCacheManager::Cache.contains(levelID) && ObjectCacheManager::Cache.size() >= static_cast<size_t>(SettingsManager::Other.maxObjectCacheLimit))
             ObjectCacheManager::Cache.erase(ObjectCacheManager::Cache.begin());
 
         ObjectCacheManager::Cache[levelID] = { version, objects };

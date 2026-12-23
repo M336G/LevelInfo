@@ -3,6 +3,11 @@
 - Added emoji indicator, allowing you to choose how indicators are labeled: text only, text with an emoji before it, or emojis only
 - Added the "Enable Object Cache" & "Object Cache Limit" settings
 - Fixed the sent cache deletions & clears not being persistent (they were only deleted per session)
+- Fixed the mod crashing if one of the cache files was corrupted (malformed entries are now skipped with a warning)
+- Made cache file writes much safer & less prone to corruption
+- Fixed saving an already cached level deleting another one unnecessarily from the caches
+- Fixed expired sent cache entries not being removed from the cache file
+- Fixed the sent cache entry of a rated level being deleted even when the sent cache was disabled (avoids useless function call)
 - Updated cue to the latest commit as of this date
 
 # Version 1.8.3

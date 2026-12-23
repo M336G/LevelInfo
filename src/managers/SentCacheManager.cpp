@@ -16,10 +16,16 @@ void SentCacheManager::SaveCache() {
     for (auto& entry : SentCacheManager::Cache)
         cache[utils::numToString(entry.first)] = entry.second;
 
-    if (cache.size() == 0)
+    if (cache.size() == 0) {
+        if (SentCacheManager::CachePath.exists()) {
+            auto result = asp::fs::remove(SentCacheManager::CachePath);
+            if (result.isErr())
+                log::error("Failed deleting empty sent cache file at {}: {}", SentCacheManager::CachePath, result.unwrapErr());
+        }
         return;
+    }
 
-    auto result = utils::file::writeToJson(CachePath, cache);
+    auto result = utils::file::writeStringSafe(CachePath, matjson::Value(cache).dump());
     if (!result.isOk()) {
         log::error("Could not save sent levels cache: {}", result.unwrapErr());
         return;
@@ -38,13 +44,30 @@ void SentCacheManager::LoadCache() {
         return;
     }
 
-    for (auto& [key, value] : result.unwrap())
-        SentCacheManager::Cache[utils::numFromString<int>(key).unwrap()] = value.as<CustomStruct::SentCacheEntry>().unwrap();
+    for (auto& [key, value] : result.unwrap()) {
+        auto levelID = utils::numFromString<int>(key);
+        if (!levelID.isOk()) {
+            log::warn("Skipping malformed sent cache entry key: {}", key);
+            continue;
+        }
+
+        auto entry = value.as<CustomStruct::SentCacheEntry>();
+        if (!entry.isOk()) {
+            log::warn("Skipping malformed sent cache entry for level {}: {}", key, entry.unwrapErr());
+            continue;
+        }
+
+        SentCacheManager::Cache[levelID.unwrap()] = entry.unwrap();
+    }
 
     log::info("Loaded {} locally saved level(s) in the sent levels cache", SentCacheManager::Cache.size());
 };
 
 void SentCacheManager::DeleteCache() {
+    std::unique_lock lock(Mutex);
+
+    SentCacheManager::Cache.clear();
+
     if (SentCacheManager::CachePath.exists()) {
         auto result = asp::fs::remove(SentCacheManager::CachePath);
     
@@ -56,11 +79,10 @@ void SentCacheManager::DeleteCache() {
 void SentCacheManager::ClearCache(int newLimit) {
     std::unique_lock lock(Mutex);
 
-    if (newLimit > 0 && SentCacheManager::Cache.size() > newLimit) {
-        SentCacheManager::Cache.erase(
-            SentCacheManager::Cache.begin(),
-            std::next(SentCacheManager::Cache.begin(), SentCacheManager::Cache.size() - newLimit)
-        );
+    if (newLimit > 0 && SentCacheManager::Cache.size() > static_cast<size_t>(newLimit)) {
+        while (SentCacheManager::Cache.size() > static_cast<size_t>(newLimit)) {
+            SentCacheManager::Cache.erase(SentCacheManager::Cache.begin());
+        }
     } else {
         SentCacheManager::Cache.clear();
     }
@@ -75,7 +97,7 @@ void SentCacheManager::SaveLevel(int levelID, bool sent) {
     {
         std::unique_lock lock(Mutex);
 
-        if (SentCacheManager::Cache.size() >= SettingsManager::Other.maxSentCacheLimit)
+        if (!SentCacheManager::Cache.contains(levelID) && SentCacheManager::Cache.size() >= static_cast<size_t>(SettingsManager::Other.maxSentCacheLimit))
             SentCacheManager::Cache.erase(SentCacheManager::Cache.begin());
 
         SentCacheManager::Cache[levelID] = {
@@ -106,6 +128,11 @@ std::optional<bool> SentCacheManager::GetLevel(int levelID) {
 
         // If it's past the expiration delete it from the cache as said before
         SentCacheManager::Cache.erase(levelID);
+
+        // Save all levels in the sent cache
+        async::runtime().spawnBlocking<void>([] {
+            SentCacheManager::SaveCache();
+        });
     }
 
     // Returns nothing if the level isn't in the cache or the level was not sent and
@@ -121,7 +148,7 @@ void SentCacheManager::DeleteLevel(int levelID) {
     
     SentCacheManager::Cache.erase(levelID);
 
-    // Save all levels in the object cache
+    // Save all levels in the sent cache
     async::runtime().spawnBlocking<void>([] {
         SentCacheManager::SaveCache();
     });

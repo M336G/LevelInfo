@@ -152,7 +152,7 @@ $execute {
     listenForSettingChanges<int>("object-cache-limit", [](int limit) {
         ObjectCacheManager::ClearCache(limit);
 
-        SettingsManager::Other.maxSentCacheLimit = limit;
+        SettingsManager::Other.maxObjectCacheLimit = limit;
     });
     listenForSettingChanges<std::string>("custom-sends-endpoint", [](std::string url) {
         SettingsManager::Other.customSendsEndpoint = url;

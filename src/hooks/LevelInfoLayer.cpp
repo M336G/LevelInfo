@@ -140,7 +140,7 @@ class $modify(MyLevelInfoLayer, LevelInfoLayer) {
                             }
                         }
                     }
-                    
+
                     if (!ldmCacheHit) {
                         labelContent << ldmObjectCountLoadingPlaceholder << std::endl;
                         ldmObjectCountIndicatorNeedsUpdate = true;
@@ -316,7 +316,10 @@ class $modify(MyLevelInfoLayer, LevelInfoLayer) {
                     );
                 }
             } else {
-                SentCacheManager::DeleteLevel(level->m_levelID);
+                // Only delete the level from the cache if it's actually enabled
+                if (SettingsManager::Other.enableSentCache)
+                    SentCacheManager::DeleteLevel(level->m_levelID);
+
                 labelContent << Utils::FormatIndicator(
                     "Sent",
                     ":rate:",
