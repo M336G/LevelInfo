@@ -8,6 +8,7 @@
 - Fixed saving an already cached level deleting another one unnecessarily from the caches
 - Fixed expired sent cache entries not being removed from the cache file
 - Fixed the sent cache entry of a rated level being deleted even when the sent cache was disabled (avoids useless function call)
+- Made in-game level deletions (either locally or server-side) delete the level from the caches
 - Updated cue to the latest commit as of this date
 
 # Version 1.8.3

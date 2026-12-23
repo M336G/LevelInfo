@@ -46,6 +46,24 @@ class $modify(MyLevelInfoLayer, LevelInfoLayer) {
             showLevelInfo(level);
     };
 
+    void confirmDelete(GJGameLevel *level) {
+		LevelInfoLayer::confirmDelete(level);
+
+        if (SettingsManager::Other.enableSentCache)
+            SentCacheManager::DeleteLevel(level->m_levelID);
+        if (SettingsManager::Other.enableObjectCache)
+            ObjectCacheManager::DeleteLevel(level->m_levelID);
+    };
+
+    void confirmOwnerDelete(GJGameLevel *level) {
+		LevelInfoLayer::confirmOwnerDelete(level);
+
+        if (SettingsManager::Other.enableSentCache)
+            SentCacheManager::DeleteLevel(level->m_levelID);
+        if (SettingsManager::Other.enableObjectCache)
+            ObjectCacheManager::DeleteLevel(level->m_levelID);
+    };
+
 	void showLevelInfo(GJGameLevel *level) {
         // Remove any duplicate first (caused by level updates, ...)
         if (auto *label = static_cast<geode::Label *>(this->getChildByIDRecursive("level-info-label"_spr)))
