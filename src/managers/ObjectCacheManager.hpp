@@ -1,5 +1,7 @@
 #pragma once
 #include <shared_mutex>
+#include <deque>
+#include <mutex>
 #include <asp/fs/fs.hpp>
 
 #include "../utils/CustomStruct.hpp"
@@ -8,6 +10,8 @@ class ObjectCacheManager {
 private:
     static std::shared_mutex Mutex;
     static std::unordered_map<int, CustomStruct::ObjectCacheEntry> Cache;
+    static std::deque<int> Order;
+    static std::mutex SaveMutex;
 
     static asp::fs::Path CachePath;
 

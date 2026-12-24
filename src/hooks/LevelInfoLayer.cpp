@@ -151,7 +151,7 @@ class $modify(MyLevelInfoLayer, LevelInfoLayer) {
                                     fmt::format(
                                         "{} (-{}%)",
                                         Utils::FormatNumber(objects.total - objects.ldm),
-                                        static_cast<int>(std::round(100.f * objects.ldm / objects.total))
+                                        objects.total ? utils::numToString(static_cast<int>(std::round(100.f * objects.ldm / objects.total))) : "N/A" // yes..
                                     )
                                 ) << std::endl;
                                 ldmCacheHit = true;
@@ -178,7 +178,7 @@ class $modify(MyLevelInfoLayer, LevelInfoLayer) {
                 int levelVersion = level->m_levelVersion;
                 
                 async::spawn(
-                    [self, levelString = level->m_levelString, objectCountIndicatorNeedsUpdate, ldmObjectCountIndicatorNeedsUpdate]() -> arc::Future<std::pair<size_t, size_t>> {
+                    [levelString = level->m_levelString, objectCountIndicatorNeedsUpdate, ldmObjectCountIndicatorNeedsUpdate]() -> arc::Future<std::pair<size_t, size_t>> {
                         co_return co_await async::runtime().spawnBlocking<std::pair<size_t, size_t>>(
                             [levelString, objectCountIndicatorNeedsUpdate, ldmObjectCountIndicatorNeedsUpdate]() -> std::pair<size_t, size_t> {
                                 auto decompressedLevelString = ZipUtils::decompressString(
@@ -235,7 +235,7 @@ class $modify(MyLevelInfoLayer, LevelInfoLayer) {
                                         fmt::format(
                                             "{} (-{}%)",
                                             Utils::FormatNumber(count.first - count.second),
-                                            static_cast<int>(std::round(100.f * count.second / count.first))
+                                            count.first ? utils::numToString(static_cast<int>(std::round(100.f * count.second / count.first))) : "N/A" // yes..
                                         )
                                     )
                                 );
@@ -245,7 +245,7 @@ class $modify(MyLevelInfoLayer, LevelInfoLayer) {
                         self->m_fields->m_label->setText(labelContent.c_str());
                         self->updateLayout();
 
-                        if (SettingsManager::Other.enableObjectCache) {
+                        if (SettingsManager::Other.enableObjectCache && count.first > 0) {
                             ObjectCacheManager::SaveLevel(
                                 levelID,
                                 levelVersion,

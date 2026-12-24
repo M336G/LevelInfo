@@ -7,16 +7,20 @@ using namespace geode::prelude;
 
 std::shared_mutex SentCacheManager::Mutex;
 std::unordered_map<int, CustomStruct::SentCacheEntry> SentCacheManager::Cache = {};
+std::deque<int> SentCacheManager::Order;
+std::mutex SentCacheManager::SaveMutex;
 
 asp::fs::Path SentCacheManager::CachePath = Mod::get()->getSaveDir() / "sent_cache.json";
 
 void SentCacheManager::SaveCache() {
-    std::shared_lock lock(Mutex);
+    std::lock_guard saveLock(SaveMutex);
 
     matjson::Value cache = {};
-
-    for (auto& entry : SentCacheManager::Cache)
-        cache[utils::numToString(entry.first)] = entry.second;
+    {
+        std::shared_lock lock(Mutex);
+        for (int levelID : SentCacheManager::Order)
+            cache[utils::numToString(levelID)] = SentCacheManager::Cache.at(levelID);
+    }
 
     if (cache.size() == 0) {
         if (SentCacheManager::CachePath.exists()) {
@@ -59,7 +63,10 @@ void SentCacheManager::LoadCache() {
             continue;
         }
 
-        SentCacheManager::Cache[levelID.unwrap()] = entry.unwrap();
+        int id = levelID.unwrap();
+        if (!SentCacheManager::Cache.contains(id))
+            SentCacheManager::Order.push_back(id);
+        SentCacheManager::Cache[id] = entry.unwrap();
     }
 
     log::info("Loaded {} locally saved level(s) in the sent levels cache", SentCacheManager::Cache.size());
@@ -69,6 +76,7 @@ void SentCacheManager::DeleteCache() {
     std::unique_lock lock(Mutex);
 
     SentCacheManager::Cache.clear();
+    SentCacheManager::Order.clear();
 
     if (SentCacheManager::CachePath.exists()) {
         auto result = asp::fs::remove(SentCacheManager::CachePath);
@@ -81,12 +89,14 @@ void SentCacheManager::DeleteCache() {
 void SentCacheManager::ClearCache(int newLimit) {
     std::unique_lock lock(Mutex);
 
-    if (newLimit > 0 && SentCacheManager::Cache.size() > static_cast<size_t>(newLimit)) {
-        while (SentCacheManager::Cache.size() > static_cast<size_t>(newLimit)) {
-            SentCacheManager::Cache.erase(SentCacheManager::Cache.begin());
-        }
-    } else {
+    if (newLimit <= 0) {
         SentCacheManager::Cache.clear();
+        SentCacheManager::Order.clear();
+    } else {
+        while (SentCacheManager::Cache.size() > static_cast<size_t>(newLimit)) {
+            SentCacheManager::Cache.erase(SentCacheManager::Order.front());
+            SentCacheManager::Order.pop_front();
+        }
     }
 
     // Save all levels in the sent cache
@@ -99,8 +109,13 @@ void SentCacheManager::SaveLevel(int levelID, bool sent) {
     {
         std::unique_lock lock(Mutex);
 
-        if (!SentCacheManager::Cache.contains(levelID) && SentCacheManager::Cache.size() >= static_cast<size_t>(SettingsManager::Other.maxSentCacheLimit))
-            SentCacheManager::Cache.erase(SentCacheManager::Cache.begin());
+        if (!SentCacheManager::Cache.contains(levelID)) {
+            if (SentCacheManager::Cache.size() >= static_cast<size_t>(SettingsManager::Other.maxSentCacheLimit)) {
+                SentCacheManager::Cache.erase(SentCacheManager::Order.front());
+                SentCacheManager::Order.pop_front();
+            }
+            SentCacheManager::Order.push_back(levelID);
+        }
 
         SentCacheManager::Cache[levelID] = {
             sent,
@@ -130,6 +145,7 @@ std::optional<bool> SentCacheManager::GetLevel(int levelID) {
 
         // If it's past the expiration delete it from the cache as said before
         SentCacheManager::Cache.erase(levelID);
+        std::erase(SentCacheManager::Order, levelID);
 
         // Save all levels in the sent cache
         async::runtime().spawnBlocking<void>([] {
@@ -149,6 +165,7 @@ void SentCacheManager::DeleteLevel(int levelID) {
         return;
     
     SentCacheManager::Cache.erase(levelID);
+    std::erase(SentCacheManager::Order, levelID);
 
     // Save all levels in the sent cache
     async::runtime().spawnBlocking<void>([] {

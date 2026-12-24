@@ -9,6 +9,13 @@
 - Fixed expired sent cache entries not being removed from the cache file
 - Fixed the sent cache entry of a rated level being deleted even when the sent cache was disabled (avoids useless function call)
 - Made in-game level deletions (either locally or server-side) delete the level from the caches
+- Fixed raising one of the cache limits (or setting it to the current cache size or above) clearing the whole cache
+- Made full caches delete their oldest entry first instead of random ones
+- Fixed cache files potentially getting corrupted when two saves happen at the same time
+- Fixed the fallback SendDB request not including the level ID
+- Fixed a possible crash when the SendDB cache API returns an unexpected response
+- Fixed a possible crash related to object counting running in the background
+- Fixed levels with no counted objects breaking the LDM percentage and being saved in the object cache
 - Updated cue to the latest commit as of this date
 
 # Version 1.8.3

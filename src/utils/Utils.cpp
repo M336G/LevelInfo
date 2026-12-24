@@ -20,7 +20,7 @@ arc::Future<Result<bool, void>> Utils::CheckIfLevelSent(int levelID) {
         auto body = req.json().unwrapOrDefault();
         auto error = body["error"].asString().unwrapOrDefault();
 
-        if (req.ok() && body.size() > 0 && error.empty()) {
+        if (req.ok() && body.size() > 0 && error.empty() && body["sent"].asBool().isOk()) {
             co_return Ok(body["sent"].asBool().unwrap());
         } else {
             log::warn(
@@ -33,9 +33,9 @@ arc::Future<Result<bool, void>> Utils::CheckIfLevelSent(int levelID) {
     auto req = co_await utils::web::WebRequest()
         .userAgent(Utils::RequestUserAgent)
         .timeout(Utils::RequestTimeout)
-        .get(SettingsManager::Other.customSendsEndpoint.empty()
-            ? "https://api.senddb.dev/api/v1/level/" 
-            : SettingsManager::Other.customSendsEndpoint
+        .get((SettingsManager::Other.customSendsEndpoint.empty()
+            ? "https://api.senddb.dev/api/v1/level/"
+            : SettingsManager::Other.customSendsEndpoint)
             + utils::numToString(levelID));
 
     auto body = req.json().unwrapOrDefault();
